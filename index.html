@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بازی مار و پله کلمات</title>
+    <style>
+        :root {
+            --text: #333;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Comic Sans MS', Tahoma, sans-serif;
+            background: 
+                radial-gradient(circle at 15% 50%, rgba(255, 255, 255, 0.4) 0%, transparent 50%),
+                radial-gradient(circle at 85% 30%, rgba(255, 255, 255, 0.4) 0%, transparent 50%),
+                linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%);
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Start Screen */
+        #start-screen {
+            background: linear-gradient(145deg, #fff9e6, #ffe8d6);
+            padding: 40px 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            text-align: center;
+            margin-top: 5vh;
+            z-index: 100;
+            border: 4px solid #ffab91;
+            max-width: 90%;
+            position: relative;
+        }
+
+        #start-screen .bismillah {
+            font-size: 2rem;
+            color: #4CAF50;
+            font-weight: bold;
+            margin-bottom: 5px;
+            background: rgba(76, 175, 80, 0.15);
+            padding: 8px 20px;
+            border-radius: 15px;
+            display: inline-block;
+            border: 2px solid #4CAF50;
+        }
+
+        #start-screen h1 { 
+            color: #e91e63; 
+            text-shadow: 2px 2px #fce4ec; 
+            font-size: 2.5rem; 
+            margin: 10px 0;
+        }
+        #start-screen h3 { 
+            color: #00695c; 
+            background: rgba(0, 105, 92, 0.1);
+            padding: 8px 20px;
+            border-radius: 12px;
+            display: inline-block;
+            border: 2px solid #00695c;
+        }
+        
+        input {
+            padding: 12px 20px;
+            font-size: 1.2rem;
+            border: 3px solid #ff6f00;
+            border-radius: 15px;
+            margin: 15px 0;
+            font-family: inherit;
+            outline: none;
+            width: 80%;
+            background: #fff8e1;
+        }
+
+        button {
+            padding: 12px 25px;
+            font-size: 1.2rem;
+            background: linear-gradient(45deg, #ff9800, #f44336);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 6px #c62828;
+            font-weight: bold;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 8px #c62828; }
+        button:active { transform: translateY(4px); box-shadow: 0 0 #c62828; }
+
+        /* Game UI */
+        #game-container {
+            display: none;
+            width: 100%;
+            max-width: 600px;
+            padding: 15px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 25px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            font-size: 1.1rem;
+            border: 2px solid #fff;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        /* 3D Dice */
+        .dice-scene {
+            width: 70px;
+            height: 70px;
+            perspective: 500px;
+            margin: 0 auto 15px;
+            cursor: pointer;
+        }
+        .cube {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transform: translateZ(-35px);
+            transition: transform 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .cube__face {
+            position: absolute;
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, #ffffff, #f0f0f0);
+            border: 3px solid #ccc;
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+        .cube__face--1 { transform: rotateY(  0deg) translateZ(35px); }
+        .cube__face--2 { transform: rotateY( 90deg) translateZ(35px); }
+        .cube__face--3 { transform: rotateY(180deg) translateZ(35px); }
+        .cube__face--4 { transform: rotateY(-90deg) translateZ(35px); }
+        .cube__face--5 { transform: rotateX( 90deg) translateZ(35px); }
+        .cube__face--6 { transform: rotateX(-90deg) translateZ(35px); }
+
+        .dot { width: 14px; height: 14px; background: #ff4081; border-radius: 50%; box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); }
+        .face-flex { display: grid; grid-template-columns: repeat(3, 1fr); grid-gap: 3px; padding: 8px; width: 100%; height: 100%; box-sizing: border-box; align-items: center; justify-items: center; }
+
+        /* Board */
+        #board-wrapper { 
+            position: relative; 
+            width: 100%; 
+            aspect-ratio: 5 / 6; box-sizing: border-box; 
+            background: white; 
+            border-radius: 20px; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3); 
+            border: 8px solid #fff; 
+            overflow: hidden;
+        }
+        #board { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; height: 100%; }
+        .cell {
+            border: 2px solid rgba(255,255,255,0.6);
+            display: flex;
+            justify-content: flex-end;
+            align-items: flex-end;
+            padding: 8px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: rgba(0,0,0,0.6);
+            box-sizing: border-box;
+            position: relative;
+            border-radius: 10px;
+            margin: 2px;
+            box-shadow: inset 0 0 10px rgba(255,255,255,0.5);
+        }
+        
+        svg#overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; overflow: visible;}
+
+        /* Token */
+        #token {
+            position: absolute;
+            width: 45px;
+            height: 45px;
+            background: radial-gradient(circle at 30% 30%, #ffeb3b, #f57f17);
+            border: 3px solid white;
+            border-radius: 50%;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.5);
+            z-index: 10;
+            transition: all 0.4s ease-in-out;
+            transform: translate(-50%, -50%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #token::after { content: '😎'; font-size: 24px; }
+
+        /* Modal */
+        #modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); z-index: 200; justify-content: center; align-items: center;
+            backdrop-filter: blur(5px);
+        }
+        #modal-content {
+            background: linear-gradient(135deg, #fff, #f3e5f5); padding: 35px; border-radius: 25px; text-align: center; max-width: 90%; width: 420px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4); animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 4px solid #fff;
+        }
+        @keyframes popIn { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        .option-btn { 
+            display: block; width: 100%; margin: 12px 0; background: white; color: #9c27b0; 
+            border: 3px solid #e1bee7; box-shadow: 0 4px #e1bee7; border-radius: 12px;
+            font-size: 1.1rem; padding: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .option-btn:hover { background: #f3e5f5; transform: translateY(-2px); box-shadow: 0 6px #e1bee7; }
+        .option-btn:active { transform: translateY(2px); box-shadow: 0 0 #e1bee7; }
+        .option-btn.correct-highlight { 
+            background: #c8e6c9 !important; 
+            border-color: #4CAF50 !important; 
+            box-shadow: 0 4px #4CAF50 !important;
+        }
+        .option-btn.wrong-highlight { 
+            background: #ffcdd2 !important; 
+            border-color: #f44336 !important; 
+            box-shadow: 0 4px #f44336 !important;
+            animation: shake 0.5s ease;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px); }
+            40% { transform: translateX(10px); }
+            60% { transform: translateX(-10px); }
+            80% { transform: translateX(10px); }
+        }
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        #msg-box { margin-top: 20px; font-weight: bold; font-size: 1.3rem; }
+        .success { color: #4CAF50; text-shadow: 1px 1px #fff; } 
+        .error { color: #f44336; text-shadow: 1px 1px #fff; }
+
+        /* Style for question with colored boxes */
+        .q-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            font-size: 2rem;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        .q-box {
+            display: inline-block;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            min-width: 40px;
+            text-align: center;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+            border: 2px solid rgba(255,255,255,0.8);
+        }
+        .q-box.blue { background: #42A5F5; color: white; }
+        .q-box.red { background: #EF5350; color: white; }
+        .q-box.green { background: #66BB6A; color: white; }
+        .q-box.orange { background: #FFA726; color: white; }
+        .q-box.purple { background: #AB47BC; color: white; }
+        .q-box.teal { background: #26A69A; color: white; }
+        .q-plus { font-size: 2rem; font-weight: bold; color: #555; }
+
+        /* Win Screen - بدون اسکرول */
+        #win-screen {
+            display: none;
+            width: 100%;
+            max-width: 600px;
+            padding: 15px;
+            box-sizing: border-box;
+            height: auto;
+            overflow: hidden;
+        }
+        .win-content {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px 20px;
+            border-radius: 25px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+            text-align: center;
+            border: 4px solid #fff;
+            animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .win-content h1 {
+            color: #ff4081;
+            font-size: 2rem;
+            margin: 0;
+        }
+        .win-content .trophy {
+            font-size: 3rem;
+            margin: 5px 0;
+        }
+        .win-content .message {
+            font-size: 1rem;
+            color: #555;
+            line-height: 1.8;
+            margin: 10px 0;
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 15px;
+            border-right: 5px solid #ff4081;
+        }
+        .win-content .homework {
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 15px;
+            margin: 10px 0;
+            border-right: 5px solid #4CAF50;
+            text-align: right;
+        }
+        .win-content .homework h3 {
+            color: #2e7d32;
+            margin-top: 0;
+            font-size: 1.1rem;
+        }
+        .win-content .homework p {
+            font-size: 0.9rem;
+            color: #333;
+            line-height: 1.8;
+            margin: 5px 0;
+        }
+        .win-content .homework .example-box {
+            background: #fff3e0;
+            padding: 10px;
+            border-radius: 10px;
+            margin: 8px 0;
+            border-right: 3px solid #ff9800;
+            font-size: 0.95rem;
+        }
+        .win-content .homework .example-box strong {
+            color: #e65100;
+        }
+        .win-content .homework .example-box .red-word {
+            color: #f44336;
+            font-weight: bold;
+        }
+        .btn-restart {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            box-shadow: 0 6px #2e7d32;
+            margin-top: 10px;
+            font-size: 1.2rem;
+            padding: 12px 35px;
+        }
+        .btn-restart:hover { box-shadow: 0 8px #2e7d32; }
+        .btn-restart:active { box-shadow: 0 0 #2e7d32; }
+
+        @media (max-width: 500px) {
+            .header { font-size: 0.9rem; padding: 10px; }
+            .cell { font-size: 1rem; padding: 4px; }
+            #token { width: 35px; height: 35px; }
+            #token::after { font-size: 18px; }
+            #start-screen h1 { font-size: 1.8rem; }
+            #start-screen { padding: 25px 15px; }
+            .q-container { font-size: 1.5rem; }
+            .q-box { padding: 6px 10px; min-width: 30px; font-size: 1.2rem; }
+            .win-content h1 { font-size: 1.5rem; }
+            .win-content .message { font-size: 0.9rem; padding: 12px; }
+            .win-content { padding: 20px 15px; }
+            .win-content .homework { padding: 12px; }
+            .win-content .homework p { font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="start-screen">
+        <div class="bismillah">بسم الله الرحمن الرحیم</div>
+        <h1>🎲 مار و پله ترکیب ها</h1>
+        <h3>طراح: شیما محمدی - دبستان دانش</h3>
+        <p style="color:#555; font-size:1.1rem;">📚 موضوع: ترکیب های فارسی پایه اول ابتدایی</p>
+        <input type="text" id="player-name" placeholder="نام خودت رو بنویس..." autofocus>
+        <br>
+        <button onclick="startGame()">🚀 شروع بازی جذاب!</button>
+    </div>
+
+    <div id="game-container">
+        <div class="header">
+            <div>👤 بازیکن: <strong id="ui-name" style="color:#e91e63;"></strong></div>
+        </div>
+
+        <div class="dice-scene" onclick="rollDice()">
+            <div class="cube" id="dice">
+                <div class="cube__face cube__face--1"><div class="dot"></div></div>
+                <div class="cube__face cube__face--2"><div class="face-flex"><div style="grid-area: 1/1;" class="dot"></div><div style="grid-area: 3/3;" class="dot"></div></div></div>
+                <div class="cube__face cube__face--3"><div class="face-flex"><div style="grid-area: 1/1;" class="dot"></div><div style="grid-area: 2/2;" class="dot"></div><div style="grid-area: 3/3;" class="dot"></div></div></div>
+                <div class="cube__face cube__face--4"><div class="face-flex"><div style="grid-area:1/1;" class="dot"></div><div style="grid-area:1/3;" class="dot"></div><div style="grid-area:3/1;" class="dot"></div><div style="grid-area:3/3;" class="dot"></div></div></div>
+                <div class="cube__face cube__face--5"><div class="face-flex"><div style="grid-area:1/1;" class="dot"></div><div style="grid-area:1/3;" class="dot"></div><div style="grid-area:2/2;" class="dot"></div><div style="grid-area:3/1;" class="dot"></div><div style="grid-area:3/3;" class="dot"></div></div></div>
+                <div class="cube__face cube__face--6"><div class="face-flex"><div style="grid-area:1/1;" class="dot"></div><div style="grid-area:1/3;" class="dot"></div><div style="grid-area:2/1;" class="dot"></div><div style="grid-area:2/3;" class="dot"></div><div style="grid-area:3/1;" class="dot"></div><div style="grid-area:3/3;" class="dot"></div></div></div>
+            </div>
+        </div>
+        <div style="text-align:center; margin-bottom: 15px;">
+            <button id="roll-btn" onclick="rollDice()">🎲 تاس بریز!</button>
+        </div>
+
+        <div id="hint" style="text-align:center;font-weight:bold;min-height:1.6em;margin-bottom:8px;"></div>
+
+        <div id="board-wrapper">
+            <div id="board"></div>
+            <svg id="overlay"></svg>
+            <div id="token"></div>
+        </div>
+    </div>
+
+    <div id="modal-overlay">
+        <div id="modal-content">
+            <h2 style="color:#3f51b5;">این ترکیب چیه؟</h2>
+            <div id="q-container" class="q-container"></div>
+            <div id="options-container"></div>
+            <div id="msg-box"></div>
+        </div>
+    </div>
+
+    <!-- Win Screen -->
+    <div id="win-screen">
+        <div class="win-content">
+            <div class="trophy">🏆</div>
+            <h1>🎊 آفرین! برنده شدی!</h1>
+            <div class="message">
+                <strong id="win-player-name">بازیکن عزیز</strong>،<br>
+                تو خیلی خوب ترکیب‌ها رو یاد گرفتی! 🌟
+            </div>
+            
+            <div class="homework">
+                <h3>📝 تکلیف:</h3>
+                <p>
+                    آفرین دانش آموز عزیزم 🌸<br>
+                    ترکیب‌ها را خیلی قشنگ و عالی یاد گرفتی!<br><br>
+                    حالا <strong>برای ۵ تا از ترکیب‌ها</strong> یک کلمه بنویس و بعد با آن کلمه یک جمله بساز.
+                </p>
+                <div class="example-box">
+                    <strong>✏️ مثال:</strong><br>
+                    با ← <span class="red-word">بابا</span> ← <span class="red-word">بابا</span> تاب را بَست.
+                </div>
+                <p style="font-size:0.85rem; color:#555; margin-top:8px;">
+                    💡 می‌توانی از ترکیب‌های داخل بازی استفاده کنی.
+                </p>
+            </div>
+            
+            <button class="btn-restart" onclick="restartGame()">🔄 بازی مجدد</button>
+        </div>
+    </div>
+
+    <script>
+        const totalCols = 5;
+        const totalRows = 6;
+        let playerName = "";
+        let currentStage = 1;
+        let currentPos = 1;
+        let isMoving = false;
+        let diceValue = 1;
+        let currentQuestion = null;
+        let isAnswering = false;
+
+        // پالت رنگی شاد برای خانه‌های تخته
+        const cellColors = ['#FFCDD2', '#F8BBD0', '#E1BEE7', '#D1C4E9', '#C5CAE9', '#B3E5FC', '#B2DFDB', '#C8E6C9', '#DCEDC8', '#FFF9C4', '#FFECB3', '#FFE0B2'];
+
+        // سوالات با ترکیب‌های درست (باکس‌های رنگی)
+        let questions = [
+            { 
+                parts: [
+                    { text: "بـ", color: "blue" },
+                    { text: "ا", color: "red" }
+                ],
+                options: ["بَـ", "با", "دا"], 
+                a: "با" 
+            },
+            { 
+                parts: [
+                    { text: "بـ", color: "blue" },
+                    { text: "َ", color: "red" }
+                ],
+                options: ["دَ", "بَـ", "با"], 
+                a: "بَـ" 
+            },
+            { 
+                parts: [
+                    { text: "د", color: "blue" },
+                    { text: "ا", color: "red" }
+                ],
+                options: ["دا", "ما", "دَ"], 
+                a: "دا" 
+            },
+            { 
+                parts: [
+                    { text: "مـ", color: "blue" },
+                    { text: "ا", color: "red" }
+                ],
+                options: ["با", "ما", "مَـ"], 
+                a: "ما" 
+            },
+            { 
+                parts: [
+                    { text: "سـ", color: "blue" },
+                    { text: "َ", color: "red" }
+                ],
+                options: ["سا", "سَـ", "بَـ"], 
+                a: "سَـ" 
+            },
+            { 
+                parts: [
+                    { text: "مـ", color: "blue" },
+                    { text: "َ", color: "red" }
+                ],
+                options: ["بَـ", "مَـ", "ما"], 
+                a: "مَـ" 
+            },
+            { 
+                parts: [
+                    { text: "سـ", color: "blue" },
+                    { text: "ا", color: "red" }
+                ],
+                options: ["سا", "دا", "ما"], 
+                a: "سا" 
+            },
+            { 
+                parts: [
+                    { text: "تـ", color: "blue" },
+                    { text: "َ", color: "red" }
+                ],
+                options: ["تا", "تَـ", "بَـ"], 
+                a: "تَـ" 
+            },
+            { 
+                parts: [
+                    { text: "تـ", color: "blue" },
+                    { text: "ا", color: "red" }
+                ],
+                options: ["با", "تا", "سا"], 
+                a: "تا" 
+            },
+            { 
+                parts: [
+                    { text: "بـ", color: "blue" },
+                    { text: "و", color: "red" }
+                ],
+                options: ["بو", "تو", "دو"], 
+                a: "بو" 
+            },
+            { 
+                parts: [
+                    { text: "د", color: "blue" },
+                    { text: "و", color: "red" }
+                ],
+                options: ["دو", "بو", "دَ"], 
+                a: "دو" 
+            },
+            { 
+                parts: [
+                    { text: "س", color: "blue" },
+                    { text: "و", color: "red" }
+                ],
+                options: ["سو", "بو", "سَ"], 
+                a: "سو" 
+            },
+            { 
+                parts: [
+                    { text: "ر", color: "blue" },
+                    { text: "ا", color: "red" }
+                ],
+                options: ["رَ", "رو", "را"], 
+                a: "را" 
+            },
+            { 
+                parts: [
+                    { text: "ر", color: "blue" },
+                    { text: "َ", color: "red" }
+                ],
+                options: ["را", "رَ", "دَ"], 
+                a: "رَ" 
+            },
+            { 
+                parts: [
+                    { text: "نـ", color: "blue" },
+                    { text: "و", color: "red" }
+                ],
+                options: ["نَـ", "نا", "نو"], 
+                a: "نو" 
+            },
+            { 
+                parts: [
+                    { text: "نـ", color: "blue" },
+                    { text: "َ", color: "red" }
+                ],
+                options: ["نا", "نَـ", "با"], 
+                a: "نَـ" 
+            },
+            { 
+                parts: [
+                    { text: "نـ", color: "blue" },
+                    { text: "ا", color: "red" }
+                ],
+                options: ["تا", "نَـ", "نا"], 
+                a: "نا" 
+            }
+        ];
+        let availableQuestions = [...questions];
+
+        const snakesAndLadders = {
+            1: { ladders: [[3, 11], [10, 20], [14, 28]], snakes: [[17, 4], [25, 12], [29, 9]] }
+        };
+
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
+
+        function playTone(freq, type, duration, startTime, vol=0.1) {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime + startTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime + startTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + startTime + duration);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(audioCtx.currentTime + startTime); osc.stop(audioCtx.currentTime + startTime + duration);
+        }
+
+        const sounds = {
+            dice: () => { for(let i=0; i<5; i++) playTone(400 + Math.random()*200, 'square', 0.1, i*0.1); },
+            pop: () => playTone(600, 'sine', 0.1, 0, 0.2),
+            correct: () => { playTone(400, 'sine', 0.1, 0); playTone(600, 'sine', 0.2, 0.1); playTone(800, 'sine', 0.3, 0.3); },
+            wrong: () => { playTone(300, 'sawtooth', 0.2, 0); playTone(200, 'sawtooth', 0.4, 0.2); },
+            step: () => playTone(500, 'triangle', 0.1, 0, 0.05),
+            win: () => { [400, 500, 600, 800, 1000].forEach((f,i) => playTone(f, 'square', 0.2, i*0.2)); }
+        };
+
+        function startGame() {
+            playerName = document.getElementById('player-name').value || "بازیکن قهرمان";
+            document.getElementById('ui-name').innerText = playerName;
+            document.getElementById('start-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+            document.getElementById('win-screen').style.display = 'none';
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            buildBoard();
+            setTimeout(updateTokenPosition, 100);
+            window.addEventListener('resize', () => { drawSnakesAndLadders(); updateTokenPosition(); });
+        }
+
+        function restartGame() {
+            currentStage = 1;
+            currentPos = 1;
+            document.getElementById('hint').innerText = '';
+            availableQuestions = [...questions];
+            document.getElementById('win-screen').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+            buildBoard();
+            setTimeout(updateTokenPosition, 100);
+        }
+
+        function getCellVisualIndex(logicNum) {
+            let base = logicNum;
+            let row = Math.floor((base - 1) / totalCols);
+            let col = (base - 1) % totalCols;
+            let visualRow = (totalRows - 1) - row; 
+            let visualCol = (row % 2 === 0) ? col : (totalCols - 1) - col;
+            return visualRow * totalCols + visualCol;
+        }
+
+        function buildBoard() {
+            const board = document.getElementById('board');
+            board.innerHTML = '';
+            let cells = new Array(30);
+            
+            for(let i = 1; i <= 30; i++) {
+                let vIndex = getCellVisualIndex(i);
+                let div = document.createElement('div');
+                div.className = 'cell';
+                div.id = 'cell-' + i;
+                div.innerText = convertToPersian(i);
+                div.style.backgroundColor = cellColors[i % cellColors.length];
+                cells[vIndex] = div;
+            }
+            cells.forEach(c => board.appendChild(c));
+            currentPos = 1;
+            drawSnakesAndLadders();
+        }
+
+        function drawSnakesAndLadders() {
+            const svg = document.getElementById('overlay');
+            svg.innerHTML = '';
+            const config = snakesAndLadders[currentStage];
+            
+            config.ladders.forEach(l => drawBeautifulLadder(svg, l[0], l[1]));
+            config.snakes.forEach(s => drawBeautifulSnake(svg, s[0], s[1]));
+        }
+
+        function drawBeautifulLadder(svg, startId, endId) {
+            const sRect = document.getElementById('cell-' + startId).getBoundingClientRect();
+            const eRect = document.getElementById('cell-' + endId).getBoundingClientRect();
+            const pRect = svg.getBoundingClientRect();
+
+            const x1 = sRect.left - pRect.left + sRect.width/2;
+            const y1 = sRect.top - pRect.top + sRect.height/2;
+            const x2 = eRect.left - pRect.left + eRect.width/2;
+            const y2 = eRect.top - pRect.top + eRect.height/2;
+
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+            const length = Math.hypot(dx, dy);
+
+            let g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            g.setAttribute('transform', `translate(${x1}, ${y1}) rotate(${angle})`);
+
+            for(let offset of [-12, 12]) {
+                let rail = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                rail.setAttribute('x1', 0); rail.setAttribute('y1', offset);
+                rail.setAttribute('x2', length); rail.setAttribute('y2', offset);
+                rail.setAttribute('stroke', '#795548'); rail.setAttribute('stroke-width', '6');
+                rail.setAttribute('stroke-linecap', 'round');
+                g.appendChild(rail);
+            }
+
+            for(let i = 15; i < length - 10; i += 20) {
+                let rung = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                rung.setAttribute('x1', i); rung.setAttribute('y1', '-12');
+                rung.setAttribute('x2', i); rung.setAttribute('y2', '12');
+                rung.setAttribute('stroke', '#8D6E63'); rung.setAttribute('stroke-width', '5');
+                g.appendChild(rung);
+            }
+            svg.appendChild(g);
+        }
+
+        function drawBeautifulSnake(svg, startId, endId) {
+            const sRect = document.getElementById('cell-' + startId).getBoundingClientRect();
+            const eRect = document.getElementById('cell-' + endId).getBoundingClientRect();
+            const pRect = svg.getBoundingClientRect();
+
+            const x1 = sRect.left - pRect.left + sRect.width/2;
+            const y1 = sRect.top - pRect.top + sRect.height/2;
+            const x2 = eRect.left - pRect.left + eRect.width/2;
+            const y2 = eRect.top - pRect.top + eRect.height/2;
+
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const cx1 = x1 + dx/3 + 50;
+            const cy1 = y1 + dy/3 - 20;
+            const cx2 = x1 + 2*dx/3 - 50;
+            const cy2 = y1 + 2*dy/3 + 20;
+            const pathData = `M ${x1} ${y1} C ${cx1} ${cy1} ${cx2} ${cy2} ${x2} ${y2}`;
+
+            let shadow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            shadow.setAttribute('d', pathData); shadow.setAttribute('stroke', 'rgba(0,0,0,0.2)');
+            shadow.setAttribute('stroke-width', '20'); shadow.setAttribute('fill', 'none');
+            shadow.setAttribute('stroke-linecap', 'round'); shadow.setAttribute('transform', 'translate(3,3)');
+            svg.appendChild(shadow);
+
+            let border = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            border.setAttribute('d', pathData); border.setAttribute('stroke', '#1b5e20');
+            border.setAttribute('stroke-width', '18'); border.setAttribute('fill', 'none'); border.setAttribute('stroke-linecap', 'round');
+            svg.appendChild(border);
+
+            let body = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            body.setAttribute('d', pathData); body.setAttribute('stroke', '#4CAF50');
+            body.setAttribute('stroke-width', '12'); body.setAttribute('fill', 'none'); body.setAttribute('stroke-linecap', 'round');
+            svg.appendChild(body);
+
+            let spots = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            spots.setAttribute('d', pathData); spots.setAttribute('stroke', '#FFEB3B');
+            spots.setAttribute('stroke-width', '6'); spots.setAttribute('fill', 'none'); 
+            spots.setAttribute('stroke-linecap', 'round'); spots.setAttribute('stroke-dasharray', '0, 20');
+            svg.appendChild(spots);
+
+            let headGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            headGroup.setAttribute('transform', `translate(${x1}, ${y1})`);
+            
+            let tongue = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            tongue.setAttribute('d', 'M 0 -5 Q -10 -20 -5 -25 M 0 -5 Q 10 -20 5 -25 M 0 0 L 0 -15');
+            tongue.setAttribute('stroke', 'red'); tongue.setAttribute('stroke-width', '2'); tongue.setAttribute('fill', 'none');
+            headGroup.appendChild(tongue);
+
+            let head = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            head.setAttribute('cx', '0'); head.setAttribute('cy', '0');
+            head.setAttribute('r', '14'); head.setAttribute('fill', '#4CAF50');
+            head.setAttribute('stroke', '#1b5e20'); head.setAttribute('stroke-width', '2');
+            headGroup.appendChild(head);
+
+            for(let ex of [-5, 5]) {
+                let eye = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                eye.setAttribute('cx', ex); eye.setAttribute('cy', '-3');
+                eye.setAttribute('r', '4'); eye.setAttribute('fill', 'white');
+                headGroup.appendChild(eye);
+
+                let pupil = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                pupil.setAttribute('cx', ex); pupil.setAttribute('cy', '-4');
+                pupil.setAttribute('r', '2'); pupil.setAttribute('fill', 'black');
+                headGroup.appendChild(pupil);
+            }
+
+            svg.appendChild(headGroup);
+        }
+
+        function updateTokenPosition() {
+            const cell = document.getElementById('cell-' + currentPos);
+            if(!cell) return;
+            const rect = cell.getBoundingClientRect();
+            const wrapperRect = document.getElementById('board-wrapper').getBoundingClientRect();
+            const token = document.getElementById('token');
+            token.style.left = (rect.left - wrapperRect.left - 8 + rect.width/2) + 'px';
+            token.style.top = (rect.top - wrapperRect.top - 8 + rect.height/2) + 'px';
+        }
+
+        function rollDice() {
+            if(isMoving) return;
+            isMoving = true;
+            document.getElementById('hint').innerText = '';
+            sounds.dice();
+            
+            diceValue = Math.floor(Math.random() * 6) + 1;
+            const cube = document.getElementById('dice');
+            
+            let rotX = 0, rotY = 0;
+            switch(diceValue) {
+                case 1: rotX = 0; rotY = 0; break;
+                case 2: rotX = 0; rotY = -90; break;
+                case 3: rotX = 0; rotY = -180; break;
+                case 4: rotX = 0; rotY = 90; break;
+                case 5: rotX = -90; rotY = 0; break;
+                case 6: rotX = 90; rotY = 0; break;
+            }
+            
+            cube.style.transform = `translateZ(-35px) rotateX(${rotX + 360}deg) rotateY(${rotY + 360}deg)`;
+
+            setTimeout(() => {
+                cube.style.transition = 'none';
+                cube.style.transform = `translateZ(-35px) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+                setTimeout(() => { cube.style.transition = 'transform 1s'; }, 50);
+                showQuestion();
+            }, 1200);
+        }
+
+        function showQuestion() {
+            if(availableQuestions.length === 0) availableQuestions = [...questions];
+            const qIndex = Math.floor(Math.random() * availableQuestions.length);
+            currentQuestion = availableQuestions.splice(qIndex, 1)[0];
+            isAnswering = false;
+
+            // نمایش ترکیب با باکس‌های رنگی
+            const qContainer = document.getElementById('q-container');
+            qContainer.innerHTML = '';
+            
+            currentQuestion.parts.forEach((part, index) => {
+                if(index > 0) {
+                    const plus = document.createElement('span');
+                    plus.className = 'q-plus';
+                    plus.textContent = '+';
+                    qContainer.appendChild(plus);
+                }
+                const box = document.createElement('span');
+                box.className = `q-box ${part.color}`;
+                box.textContent = part.text;
+                qContainer.appendChild(box);
+            });
+
+            const optsContainer = document.getElementById('options-container');
+            optsContainer.innerHTML = '';
+            document.getElementById('msg-box').innerText = '';
+
+            let opts = [...currentQuestion.options].sort(() => Math.random() - 0.5);
+            opts.forEach(opt => {
+                let btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(btn, opt);
+                optsContainer.appendChild(btn);
+            });
+
+            sounds.pop();
+            document.getElementById('modal-overlay').style.display = 'flex';
+        }
+
+        function checkAnswer(btn, selected) {
+            if (isAnswering) return;
+            
+            const msgBox = document.getElementById('msg-box');
+            const allBtns = document.querySelectorAll('.option-btn');
+            
+            // اگر پاسخ درست باشد
+            if(selected === currentQuestion.a) {
+                isAnswering = true;
+                // هایلایت سبز برای پاسخ درست
+                btn.classList.add('correct-highlight');
+                sounds.correct();
+                msgBox.innerHTML = "<span class='success'>🎉 آفرین! درست گفتی. 😍</span>";
+                
+                // غیرفعال کردن همه دکمه‌ها
+                allBtns.forEach(b => b.disabled = true);
+                
+                setTimeout(() => {
+                    document.getElementById('modal-overlay').style.display = 'none';
+                    // فعال کردن دکمه‌ها برای دفعه بعد
+                    allBtns.forEach(b => b.disabled = false);
+                    moveTokenSteps(diceValue);
+                }, 1500);
+            } else {
+                // پاسخ اشتباه - قرمز شدن دکمه و صدای اخطار
+                btn.classList.add('wrong-highlight');
+                sounds.wrong();
+                msgBox.innerHTML = "<span class='error'>⚠️ نه! دوباره امتحان کن.</span>";
+                
+                // غیرفعال کردن دکمه اشتباه
+                btn.disabled = true;
+                
+                // بعد از 1 ثانیه علامت قرمز را برداریم ولی دکمه غیرفعال بماند
+                setTimeout(() => {
+                    btn.classList.remove('wrong-highlight');
+                }, 1000);
+            }
+        }
+
+        function moveTokenSteps(steps) {
+            let targetPos = currentPos + steps;
+            if(targetPos > 30) { 
+                document.getElementById('hint').innerText = `برای بردن باید عدد ${convertToPersian(30 - currentPos)} یا کمتر بیاید. دوباره تاس بریز! 🎲`;
+                isMoving = false; 
+                return; 
+            }
+
+            let stepCount = 0;
+            let interval = setInterval(() => {
+                currentPos++;
+                sounds.step();
+                updateTokenPosition();
+                stepCount++;
+
+                if(stepCount >= steps) {
+                    clearInterval(interval);
+                    setTimeout(checkSnakesAndLaddersAndWin, 500);
+                }
+            }, 400);
+        }
+
+        function checkSnakesAndLaddersAndWin() {
+            const config = snakesAndLadders[currentStage];
+            let changed = false;
+
+            for(let l of config.ladders) {
+                if(currentPos === l[0]) { 
+                    currentPos = l[1]; 
+                    changed = true; 
+                    sounds.win(); 
+                    break; 
+                }
+            }
+            if(!changed) {
+                for(let s of config.snakes) {
+                    if(currentPos === s[0]) { 
+                        currentPos = s[1]; 
+                        changed = true; 
+                        sounds.wrong(); 
+                        break; 
+                    }
+                }
+            }
+
+            if(changed) updateTokenPosition();
+
+            if(currentPos === 30) {
+                sounds.win();
+                // Win the game - show win screen
+                document.getElementById('game-container').style.display = 'none';
+                document.getElementById('win-player-name').innerText = playerName;
+                document.getElementById('win-screen').style.display = 'block';
+                sounds.win();
+            }
+            isMoving = false;
+        }
+
+        function convertToPersian(num) {
+            const persianDigits = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+            return num.toString().replace(/\d/g, x => persianDigits[x]);
+        }
+    </script>
+</body>
+</html>
